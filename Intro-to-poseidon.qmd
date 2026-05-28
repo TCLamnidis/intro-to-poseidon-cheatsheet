@@ -1,0 +1,181 @@
+---
+title: "Intro to Poseidon cheatsheet"
+author: "Thiseas C. Lamnidis"
+date: last-modified
+date-format: iso
+execute:
+  eval: false
+  include: true
+toc: false
+knitr: true
+---
+
+## Introduction
+
+In this session, we will showcase some of the tooling available in the [Poseidon Framework](https://www.poseidon-adna.org/), for working with Poseidon packages.
+
+For more information on the Poseidon package format, see the documentation [here](https://www.poseidon-adna.org/#/standard).
+
+## Setup
+
+```{bash}
+mkdir ~/poseidon_showcase
+cd ~/poseidon_showcase
+```
+
+## Session
+
+##### List packages in a local directory
+
+```{bash}
+trident list -d . --packages
+```
+
+##### List packages available remotely in the community archive
+
+```{bash}
+trident list --remote --packages --onlyLatest --archive community-archive
+```
+
+```{bash}
+trident list --remote --packages --onlyLatest --archive community-archive --raw --logMode NoLog | grep Lamnidis
+```
+
+##### Fetch specified packages form the community archive (download them if needed).
+
+```{bash}
+trident fetch -d . --archive community-archive -f '*2018_Lamnidis_Fennoscandia*,*2012_PattersonGenetics*,*2014_LazaridisNature*,*2016_LazaridisNature*,*2019_Jeong_InnerEurasia*'
+```
+
+##### List the groups available in the local pacakges
+
+```{bash}
+trident list -d . --groups
+```
+
+##### Explore the smallest package
+
+```{bash}
+du -sch 2018_Lamnidis_Fennoscandia-2.1.1/*
+cat 2018_Lamnidis_Fennoscandia-2.1.1/POSEIDON.yml
+cat 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.fam
+wc -l  2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.fam
+```
+
+##### Inspect the package bib file
+
+```{bash}
+less -S 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.bib
+```
+
+##### Inspect the package janno file
+
+```{bash}
+less -S 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.janno
+```
+
+##### Janno file contents can be cleanly read into R using the dedicated package `janno`
+
+```{bash}
+Rscript --vanilla -e 'janno::read_janno("2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.janno")'
+```
+
+##### Generate a quick summary of a downloaded pacakge
+
+```{bash}
+trident summarise -d 2018_Lamnidis_Fennoscandia-2.1.1
+```
+
+##### Survey the metadata of downlaoded packages for completeness
+
+```{bash}
+trident survey -d .
+```
+
+##### Use qjanno to query the local archive
+```{bash}
+qjanno 'SELECT Poseidon_ID,Genetic_Sex,Location,Country,Nr_SNPs
+  FROM 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.janno'
+```
+##### Query using conditions
+
+```{bash}
+qjanno 'SELECT Poseidon_ID,Genetic_Sex,Location,Country,Nr_SNPs
+  FROM 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.janno
+  WHERE Country <> "Russia"'
+```
+
+##### Query multiple pacakges
+::: {.callout-note}
+❗️ Note that the filtering is done for each SELECT separately.
+:::
+```{bash}
+qjanno 'SELECT Poseidon_ID,Genetic_Sex,Location,Country,Nr_SNPs,Y_Haplogroup
+  FROM 2018_Lamnidis_Fennoscandia-2.1.1/2018_Lamnidis_Fennoscandia.janno
+  WHERE Country = "Russia" 
+  UNION
+  SELECT Poseidon_ID,Genetic_Sex,Location,Country,Nr_SNPs,Y_Haplogroup
+  FROM 2019_Jeong_InnerEurasia-3.1.1/2019_Jeong_InnerEurasia.janno
+  WHERE Country <> "Russia" '
+```
+
+##### Run F<sub>3</sub> statistics using xerxes
+
+```{bash}
+xerxes fstats -d . \
+    --stat "F3(Nganasan, Russia_Bolshoy, Mbuti)" \
+    --stat "F3(Finnish, Russia_Bolshoy, Mbuti)" \
+    --stat "F3(Norwegian, Russia_Bolshoy, Mbuti)" \
+    --stat "F3(Icelandic, Russia_Bolshoy, Mbuti)" \
+    --stat "F3(Lithuanian, Russia_Bolshoy, Mbuti)" \
+    --stat "F3(French, Russia_Bolshoy, Mbuti)" \
+    --tableOutFile "Outgroup_f3.tsv" \
+    --maxSnps 100000 ## Limit analysis to 100k SNPs. Don't use this for actual analyses.
+```
+
+```{bash}
+cat Outgroup_f3.tsv
+```
+
+```{bash}
+xerxes fstats -d . \
+    --stat "F3(Nganasan, French, Finnish)" \
+    --stat "F3(Nganasan, Icelandic, Finnish)" \
+    --stat "F3(Nganasan, Lithuanian, Finnish)" \
+    --stat "F3(Nganasan, Norwegian, Finnish)" \
+    --stat "F3(Russia_Bolshoy, French, Finnish)" \
+    --stat "F3(Russia_Bolshoy, Icelandic, Finnish)" \
+    --stat "F3(Russia_Bolshoy, Lithuanian, Finnish)" \
+    --stat "F3(Russia_Bolshoy, Norwegian, Finnish)" \
+    --tableOutFile "Admixture_f3.tsv" \
+    --maxSnps 100000 ## Limit analysis to 100k SNPs. Don't use this for actual analyses.
+```
+
+```{bash}
+cat Admixture_f3.tsv
+```
+
+##### Run F<sub>4</sub> statistics using xerxes
+
+```{bash}
+xerxes fstats -d . \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, Finnish)" \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, French)" \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, Icelandic)" \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, Lithuanian)" \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, Norwegian)" \
+    --stat "F4(Mbuti, Nganasan, Lithuanian, Russia_Bolshoy)" \
+    --tableOutFile "f4.tsv" \
+    --maxSnps 100000 ## Limit analysis to 100k SNPs. Don't use this for actual analyses.
+```
+
+```{bash}
+cat f4.tsv
+```
+
+## Cleanup
+
+```{bash}
+cd ~
+rm -r ~/poseidon_showcase
+```
